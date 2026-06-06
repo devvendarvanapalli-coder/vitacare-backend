@@ -1,0 +1,379 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PATIENT
+  DOCTOR
+  ADMIN
+}
+
+enum MembershipPlan {
+  FREE
+  SILVER
+  GOLD
+  PLATINUM
+}
+
+enum AppointmentType {
+  IN_PERSON
+  VIDEO
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id               String          @id @default(uuid())
+  name             String
+  age              Int?
+  gender           String?
+  mobile           String          @unique
+  email            String?         @unique
+  password         String
+  bloodGroup       String?
+  address          String?
+  role             Role            @default(PATIENT)
+  membershipPlan   MembershipPlan  @default(FREE)
+  membershipExpiry DateTime?
+  isActive         Boolean         @default(true)
+  refreshToken     String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  patientProfile      PatientProfile?
+  doctorProfile       DoctorProfile?
+  diabetesRecords     DiabetesRecord[]
+  diabetesComplications DiabetesComplications[]
+  vitaminDRecords     VitaminDRecord[]
+  arthritisRecords    ArthritisRecord[]
+  anemiaRecords       AnemiaRecord[]
+  orthoRecords        OrthoRecord[]
+  hairLossRecords     HairLossRecord[]
+  womensHealthRecords WomensHealthRecord[]
+  medications         Medication[]
+  patientAppointments Appointment[]    @relation("PatientAppointments")
+  doctorAppointments  Appointment[]    @relation("DoctorAppointments")
+  patientPrescriptions Prescription[]  @relation("PatientPrescriptions")
+  doctorPrescriptions  Prescription[]  @relation("DoctorPrescriptions")
+  sosEvents           SosEvent[]
+  payments            Payment[]
+  agoraTokens         AgoraToken[]
+
+  @@map("users")
+}
+
+model PatientProfile {
+  id                   String  @id @default(uuid())
+  userId               String  @unique
+  primaryDiagnosis     String?
+  emergencyContact     String?
+  emergencyContactName String?
+  allergies            String?
+  doctorId             String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("patient_profiles")
+}
+
+model DoctorProfile {
+  id             String  @id @default(uuid())
+  userId         String  @unique
+  specialization String?
+  qualification  String?
+  experience     Int?
+  licenseNumber  String? @unique
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("doctor_profiles")
+}
+
+model DiabetesRecord {
+  id                  String   @id @default(uuid())
+  patientId           String
+  recordedAt          DateTime @default(now())
+  hba1c               Float?
+  fastingBS           Float?
+  ppbs                Float?
+  weight              Float?
+  bmi                 Float?
+  systolicBP          Int?
+  diastolicBP         Int?
+  footExam            String?
+  eyeExam             String?
+  medicationAdherence String?
+  notes               String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  patient User @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, recordedAt])
+  @@map("diabetes_records")
+}
+
+model DiabetesComplications {
+  id                 String   @id @default(uuid())
+  patientId          String
+  retinopathyGrade   Int?
+  retinopathyStatus  String?
+  nephropathyStatus  String?
+  neuropathyPresent  Boolean?
+  footRiskLevel      String?
+  cvRisk             String?
+  eGFR               Float?
+  uacr               Float?
+  ldl                Float?
+  hdl                Float?
+  triglycerides      Float?
+  totalCholesterol   Float?
+  notes              String?
+  recordedAt         DateTime @default(now())
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  patient User @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@map("diabetes_complications")
+}
+
+model VitaminDRecord {
+  id                  String   @id @default(uuid())
+  patientId           String
+  serumVitD           Float?
+  calcium             Float?
+  phosphorus          Float?
+  bonePainScore       Int?
+  muscleStrengthScore Int?
+  notes               String?
+  recordedAt          DateTime @default(now())
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  patient User @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@map("vitamin_d_records")
+}
+
+model ArthritisRecord {
+  id               String   @id @default(uuid())
+  patientId        String
+  painScore        Int?
+  esr              Float?
+  crp              Float?
+  morningStiffness Int?
+  functionalStatus String?
+  notes            String?
+  recordedAt       DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  patient User @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@map("arthritis_records")
+}
+
+model AnemiaRecord {
+  id        String   @id @default(uuid())
+  patientId String
+  hemoglobin Float?
+  ferritin   Float?
+  b12        Float?
+  folate     Float?
+  rbcCount   Float?
+  mcv        Float?
+  notes      String?
+  recordedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  patient User @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@map("anemia_records")
+}
+
+model OrthoRecord {
+  id                  String   @id @default(uuid())
+  patientId           String
+  painScore           Int?
+  rangeOfMotion       Float?
+  fractureUnionPercent Float?
+  functionalStatus    String?
+  xrayUrl             String?
+  notes               String?
+  recordedAt          DateTime @default(now())
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  patient User @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@map("ortho_records")
+}
+
+model HairLossRecord {
+  id             String   @id @default(uuid())
+  patientId      String
+  densityPercent Float?
+  photoUrl       String?
+  treatment      String?
+  notes          String?
+  recordedAt     DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  patient User @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@map("hair_loss_records")
+}
+
+model WomensHealthRecord {
+  id             String    @id @default(uuid())
+  patientId      String
+  cycleLength    Int?
+  lastPeriodDate DateTime?
+  tsh            Float?
+  t3             Float?
+  t4             Float?
+  lh             Float?
+  fsh            Float?
+  prolactin      Float?
+  oestradiol     Float?
+  amh            Float?
+  pcosRisk       String?
+  notes          String?
+  recordedAt     DateTime  @default(now())
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  patient User @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@map("womens_health_records")
+}
+
+model Medication {
+  id        String   @id @default(uuid())
+  patientId String
+  name      String
+  dosage    String?
+  frequency String?
+  startDate DateTime?
+  endDate   DateTime?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  patient User @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@map("medications")
+}
+
+model Appointment {
+  id          String            @id @default(uuid())
+  patientId   String
+  doctorId    String
+  scheduledAt DateTime
+  type        AppointmentType   @default(IN_PERSON)
+  status      AppointmentStatus @default(SCHEDULED)
+  notes       String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  patient User @relation("PatientAppointments", fields: [patientId], references: [id], onDelete: Cascade)
+  doctor  User @relation("DoctorAppointments", fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@index([doctorId])
+  @@map("appointments")
+}
+
+model Prescription {
+  id          String   @id @default(uuid())
+  patientId   String
+  doctorId    String
+  medications Json
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  patient User @relation("PatientPrescriptions", fields: [patientId], references: [id], onDelete: Cascade)
+  doctor  User @relation("DoctorPrescriptions", fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@map("prescriptions")
+}
+
+model SosEvent {
+  id          String    @id @default(uuid())
+  patientId   String
+  latitude    Float?
+  longitude   Float?
+  address     String?
+  triggeredAt DateTime  @default(now())
+  resolvedAt  DateTime?
+  contacts    Json?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  patient User @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@map("sos_events")
+}
+
+model Payment {
+  id                String        @id @default(uuid())
+  userId            String
+  planKey           String
+  amount            Float
+  currency          String        @default("INR")
+  razorpayOrderId   String?       @unique
+  razorpayPaymentId String?       @unique
+  status            PaymentStatus @default(PENDING)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("payments")
+}
+
+model AgoraToken {
+  id          String   @id @default(uuid())
+  channelName String
+  userId      String
+  token       String
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([channelName])
+  @@index([userId])
+  @@map("agora_tokens")
+}
